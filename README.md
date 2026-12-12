@@ -2,6 +2,10 @@
 
 **A pocket music player you can build around a Raspberry Pi Zero 2 W.**
 
+![Concept for the ownPod portable music player with a rotary knob and wired headphones](docs/assets/readme-cover.jpg)
+
+*AI-generated design concept; not a photo of a finished prototype.*
+
 Inspired by the classic iPod: physical controls, a 2-inch screen, a headphone jack and music from your SD card. The same build is designed to double as a Spotify Connect receiver over Wi-Fi.
 
 [Project status](STATUS.md) · [Firmware](firmware/) · [KiCad project](hardware/kicad/ipod-hat.kicad_pro) · [Printable case design](case/ipod-case.scad)
