@@ -1,134 +1,56 @@
 # ownPod
 
-An open-source, DIY portable music player inspired by the classic iPod. Built on a Raspberry Pi Zero 2W with a custom HAT PCB, featuring local MP3/FLAC playback and Spotify Connect streaming.
+**A pocket music player you can build around a Raspberry Pi Zero 2 W.**
 
-![Status](https://img.shields.io/badge/status-work%20in%20progress-yellow)
-![License](https://img.shields.io/badge/license-GPL--2.0-blue)
+Inspired by the classic iPod: physical controls, a 2-inch screen, a headphone jack and music from your SD card. The same build is designed to double as a Spotify Connect receiver over Wi-Fi.
 
-## Features
+[Project status](STATUS.md) · [Firmware](firmware/) · [KiCad project](hardware/kicad/ipod-hat.kicad_pro) · [Printable case design](case/ipod-case.scad)
 
-- **Classic iPod UI** — scrolling menus, now playing screen, and cover flow rendered with LVGL on a 2" IPS display
-- **Spotify Connect** — appears as a Spotify speaker on your network via librespot
-- **Local playback** — MP3, FLAC, WAV, OGG, M4A, AAC from the SD card
-- **Click wheel feel** — rotary encoder with acceleration + tactile navigation buttons
-- **Portable** — LiPo battery with USB-C charging
-- **HiFi audio** — PCM5102A I2S DAC with 3.5mm headphone output
-- **Fully open** — firmware, PCB, and case designs all included
+> [!NOTE]
+> **Prototype, not a finished kit.** The repository contains firmware, board files and a case design. The project status does not show a complete hardware bring-up or a fabrication-ready PCB. Cover Flow, playlists and battery monitoring are still on the roadmap.
 
-## Hardware
+## What’s inside
 
-| Component | Part | Notes |
-|-----------|------|-------|
-| SBC | Raspberry Pi Zero 2W | WiFi + Bluetooth built-in |
-| DAC | PCM5102A (TSSOP-20) | 32-bit, 384kHz I2S stereo DAC |
-| Display | 2" IPS ST7789 (240x320) | SPI interface |
-| Input | EC11 rotary encoder + 3 tactile buttons | Menu, Back, Play/Pause |
-| Power | LiPo + TP4056 charger + MT3608 boost | USB-C charging, 5V regulated output |
-| Audio | 3.5mm TRS headphone jack | DC-coupled output with blocking caps |
+| Part | Design |
+| --- | --- |
+| Controls and screen | EC11 rotary encoder, three tactile buttons and a 2-inch ST7789 IPS display. The firmware includes an LVGL main menu and Now Playing screen. |
+| Audio | PCM5102A I²S DAC with a 3.5 mm headphone output; libmpv for local music (including MP3 and FLAC). |
+| Spotify Connect | The setup configures librespot to advertise the player as **MyiPod**. The firmware talks to it over D-Bus/MPRIS2. |
+| Enclosure and power | Two-part OpenSCAD enclosure and a planned rechargeable LiPo design with USB-C charging. |
 
-Full schematic, BOM, and pin mapping in [`hardware/kicad/CIRCUIT_REFERENCE.md`](hardware/kicad/CIRCUIT_REFERENCE.md).
+## Bring up the prototype
 
-## Project Structure
+### 1. Start with the circuit
 
-```
-ownPod/
-├── firmware/           C++ application (CMake)
-│   ├── src/
-│   │   ├── main.cpp            Entry point + event loop
-│   │   ├── ui/                 LVGL screens (menu, now playing)
-│   │   ├── audio/              libmpv playback engine
-│   │   ├── input/              Rotary encoder + button driver (libgpiod)
-│   │   ├── display/            ST7789 SPI display driver
-│   │   ├── library/            Music file scanner
-│   │   └── spotify/            librespot D-Bus (MPRIS2) controller
-│   ├── include/                Headers + config
-│   └── CMakeLists.txt
-├── hardware/           KiCad 8 project
-│   └── kicad/
-│       ├── ipod-hat.kicad_sch      Schematic
-│       ├── ipod-hat.kicad_pcb      PCB layout (RPi HAT form factor)
-│       ├── ipod-hat.kicad_sym      Custom symbol library
-│       └── CIRCUIT_REFERENCE.md    BOM + wiring reference
-├── case/               3D-printable enclosure
-│   └── ipod-case.scad              OpenSCAD parametric design
-└── scripts/
-    └── setup-pi.sh                 One-shot Pi setup script
-```
+See the [circuit reference](hardware/kicad/CIRCUIT_REFERENCE.md) for the BOM, wiring and GPIO assignments. Bring up the DAC and display on the bench before ordering the PCB. The KiCad schematic still needs wiring and electrical checks; the board still needs routing and design-rule checks.
 
-## Getting Started
+### 2. Build the firmware on the Pi
 
-### Prerequisites
-
-- Raspberry Pi Zero 2W with Raspberry Pi OS Lite (64-bit)
-- The assembled ownPod HAT (or breadboard prototype)
-- A LiPo battery (3.7V, 1000–2000mAh recommended)
-
-### 1. Set up the Pi
+Start from Raspberry Pi OS Lite (64-bit). Review [the setup script](scripts/setup-pi.sh) before running it: it changes boot settings, installs dependencies and configures a librespot service that assumes a user named `pi`. Adjust that service user in the script if your Pi uses a different username.
 
 ```bash
-git clone https://github.com/lori28167/myownmp3player.git
-cd myownmp3player
-./scripts/setup-pi.sh
+git clone https://github.com/lori28167/ownPod.git
+cd ownPod
+bash scripts/setup-pi.sh
 sudo reboot
 ```
 
-This installs all dependencies, enables SPI/I2S, builds librespot, and sets it up as a systemd service.
-
-### 2. Build the firmware
+Return to the `ownPod` directory after reboot:
 
 ```bash
-# Clone LVGL into the lib directory
-git clone --depth 1 --branch v9.2.0 https://github.com/lvgl/lvgl.git firmware/lib/lvgl
-
-# Build
-cmake -B build -S firmware
+cmake -S firmware -B build
 cmake --build build -j4
-
-# Run
 ./build/ownpod-player
 ```
 
-### 3. Build the case
+The setup script already fetches LVGL v9.2.0. See the [firmware build configuration](firmware/CMakeLists.txt) for required libraries.
 
-Open `case/ipod-case.scad` in [OpenSCAD](https://openscad.org/). Render and export the front and back halves as separate STL files. Print with PLA or PETG at 0.2mm layer height.
+### 3. Test-fit the case
 
-### 4. Open the schematic
+Open the [parametric case](case/ipod-case.scad) in OpenSCAD. Render and export the front and back halves separately, then check the display, controls and port fit before committing to a full build.
 
-Open `hardware/kicad/ipod-hat.kicad_pro` in [KiCad 8](https://www.kicad.org/). Add the custom symbol library (`ipod-hat.kicad_sym`) via Preferences → Manage Symbol Libraries. See `CIRCUIT_REFERENCE.md` for the full BOM and wiring guide.
+## Get involved
 
-## How Spotify Connect Works
+Test results from real Pi hardware are especially useful. If you have a working breadboard, notes on PCB routing, or an LVGL screen to contribute, [open an issue](https://github.com/lori28167/ownPod/issues) or send a pull request.
 
-ownPod runs [librespot](https://github.com/librespot-org/librespot) as a background daemon. When connected to WiFi, it appears as **"MyiPod"** in the Spotify app's device list. The firmware controls librespot over D-Bus using the standard MPRIS2 interface — play, pause, skip, seek, volume, and track metadata all work from the device's physical controls.
-
-## Pin Mapping
-
-| Function | GPIO (BCM) | Interface |
-|----------|-----------|-----------|
-| Display SDA | 10 | SPI0 MOSI |
-| Display SCK | 11 | SPI0 SCLK |
-| Display CS | 8 | SPI0 CE0 |
-| Display DC | 25 | Digital |
-| Display RST | 24 | Digital |
-| Display BL | 12 | PWM0 |
-| DAC DIN | 21 | I2S PCM |
-| DAC BCLK | 18 | I2S PCM |
-| DAC LRCK | 19 | I2S PCM |
-| Encoder A | 17 | Digital |
-| Encoder B | 27 | Digital |
-| Encoder Btn | 22 | Digital |
-| Menu | 5 | Digital |
-| Back | 6 | Digital |
-| Play/Pause | 13 | Digital |
-
-## Contributing
-
-This is a personal project but contributions are welcome. Open an issue or PR if you have improvements, especially for:
-
-- PCB layout optimization
-- UI screens (cover flow, settings, search)
-- Power management (sleep/wake, battery gauge)
-- Bluetooth audio sink support
-
-## License
-
-GPL-2.0 — see [LICENSE](LICENSE)
+[GPL-2.0](LICENSE)
