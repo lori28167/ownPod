@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <memory>
 
 struct Album {
     std::string name;
@@ -20,6 +21,7 @@ struct Artist {
 class MusicLibrary {
 public:
     MusicLibrary();
+    ~MusicLibrary();
 
     void scan(const std::string& root_path);
     bool is_scanning() const;

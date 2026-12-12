@@ -21,6 +21,7 @@ struct MusicLibrary::Impl {
 };
 
 MusicLibrary::MusicLibrary() : impl_(std::make_unique<Impl>()) {}
+MusicLibrary::~MusicLibrary() = default;
 
 void MusicLibrary::scan(const std::string& root_path) {
     if (impl_->scanning) return;

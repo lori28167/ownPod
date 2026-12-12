@@ -8,7 +8,8 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # The firmware still uses the libgpiod 1.x API.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -20,9 +21,7 @@ jobs:
             build-essential cmake pkg-config \
             libmpv-dev \
             libgpiod-dev \
-            libdbus-1-dev \
-            gcc-aarch64-linux-gnu \
-            g++-aarch64-linux-gnu
+            libdbus-1-dev
 
       - name: Clone LVGL
         run: git clone --depth 1 --branch v9.2.0 https://github.com/lvgl/lvgl.git firmware/lib/lvgl
@@ -33,42 +32,35 @@ jobs:
       - name: Build
         run: cmake --build build -j$(nproc)
 
+  # Preserve the job ID; the output is now built on a native ARM64 runner.
   build-cross:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up arm64 apt sources
+      - name: Install ARM64 dependencies
         run: |
-          sudo dpkg --add-architecture arm64
-          for f in /etc/apt/sources.list.d/ubuntu*.sources; do
-            [ -f "$f" ] && sudo sed -i 's/^Architectures:.*/Architectures: amd64/' "$f" || true
-          done
-          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble main restricted universe" | sudo tee /etc/apt/sources.list.d/arm64-ports.list
-          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ noble-updates main restricted universe" | sudo tee -a /etc/apt/sources.list.d/arm64-ports.list
           sudo apt-get update
-
-      - name: Install cross-compilation dependencies
-        run: |
           sudo apt-get install -y \
             build-essential cmake pkg-config \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-            libmpv-dev:arm64 \
-            libgpiod-dev:arm64 \
-            libdbus-1-dev:arm64
+            libmpv-dev libgpiod-dev libdbus-1-dev
 
       - name: Clone LVGL
         run: git clone --depth 1 --branch v9.2.0 https://github.com/lvgl/lvgl.git firmware/lib/lvgl
 
-      - name: Configure (cross-compile for RPi Zero 2W)
-        run: cmake -B build -S firmware -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/rpi-zero2w-toolchain.cmake
+      - name: Configure (ARM64)
+        run: cmake -B build -S firmware
 
       - name: Build
         run: cmake --build build -j$(nproc)
+
+      - name: Verify the ARM64 executable
+        run: readelf -h build/ownpod-player | grep -Eq 'Machine:.*AArch64'
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ownpod-player-aarch64
           path: build/ownpod-player
+          if-no-files-found: error

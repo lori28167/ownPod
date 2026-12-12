@@ -26,6 +26,7 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     include
+    src
     lib/lvgl
     ${MPV_INCLUDE_DIRS}
     ${GPIOD_INCLUDE_DIRS}
